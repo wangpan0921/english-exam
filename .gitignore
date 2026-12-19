@@ -1,0 +1,17 @@
+# 微信开发者工具与助手本地状态
+.weixin-minigame-helper/
+.workbuddy/
+
+# 密钥与敏感配置
+*.key
+*.pem
+id_rsa.conf
+
+# 二维码、截图与品牌素材（不进代码包）
+*.png
+*.jpg
+*.jpeg
+
+# 系统文件
+.DS_Store
+Thumbs.db

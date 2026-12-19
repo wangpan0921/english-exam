@@ -73,10 +73,10 @@ var UNITS = [
       title: '我的暑假（一般过去时）',
       cn: '用 4–5 句话介绍暑假去了哪里、做了什么、感受如何',
       frames: [
-        ['I went to ___ during the summer holiday.', '暑假期间我去了……'],
-        ['I ___ there.', '我在那里……'],
-        ['I also ___ with my ___.', '我还和……一起……'],
-        ['I had a ___ summer holiday!', '我度过了……的暑假！']
+        ['I went to ___ during the summer holiday.', '暑假期间我去了……', ['I went to a summer camp.', '我去了一个夏令营。']],
+        ['I ___ there.', '我在那里……', ['I had a picnic there.', '我在那里野餐了。']],
+        ['I also ___ with my ___.', '我还和……一起……', ['I also went hiking with my friends.', '我还和朋友一起远足了。']],
+        ['I had a ___ summer holiday!', '我度过了……的暑假！', ['I had a wonderful summer holiday!', '我度过了一个精彩的暑假！']]
       ]
     }
   },
@@ -146,10 +146,10 @@ var UNITS = [
       title: '安全小贴士（should / must / Don’t）',
       cn: '用 4 句话写出 2 条安全建议和 2 条禁止行为',
       frames: [
-        ['We should ___.', '我们应该……'],
-        ['We must ___.', '我们必须……'],
-        ["Don't ___.", '不要……'],
-        ["It's dangerous to ___.", '……是危险的。']
+        ['We should ___.', '我们应该……', ['We should ride bikes safely.', '我们应该安全骑行。']],
+        ['We must ___.', '我们必须……', ['We must follow traffic rules.', '我们必须遵守交通规则。']],
+        ["Don't ___.", '不要……', ["Don't play with fire or matches.", '不要玩火和火柴。']],
+        ["It's dangerous to ___.", '……是危险的。', ["It's dangerous to swim in the river.", '在河里游泳很危险。']]
       ]
     }
   },
@@ -213,10 +213,10 @@ var UNITS = [
       title: '改变生活的一项科技',
       cn: '用 4 句话介绍一项科技及其作用（用 can / makes …）',
       frames: [
-        ['___ is changing our ___.', '……正在改变我们的……'],
-        ['We can ___ with it.', '我们可以用它……'],
-        ['It makes our life ___.', '它让我们的生活……'],
-        ['It helps ___ a lot.', '它给……很大帮助。']
+        ['___ is changing our ___.', '……正在改变我们的……', ['Technology is changing our communication.', '科技正在改变我们的交流方式。']],
+        ['We can ___ with it.', '我们可以用它……', ['We can search for information with it.', '我们可以用它查找信息。']],
+        ['It makes our life ___.', '它让我们的生活……', ['It makes our life easy and convenient.', '它让我们的生活轻松又便捷。']],
+        ['It helps ___ a lot.', '它给……很大帮助。', ['It helps drivers and farmers a lot.', '它给司机和农民很大帮助。']]
       ]
     }
   },
@@ -268,9 +268,9 @@ var UNITS = [
       title: '三时态小挑战',
       cn: '分别用过去时、现在进行时、一般现在时各写 1 句',
       frames: [
-        ['Last summer, I ___.', '去年夏天我……（过去时）'],
-        ['Look! ___ is ___ now.', '看！……正在……（现在进行时）'],
-        ['Technology ___ our life ___.', '科技让生活……（一般现在时）']
+        ['Last summer, I ___.', '去年夏天我……（过去时）', ['Last summer, I went to a summer camp.', '去年夏天我去了夏令营。']],
+        ['Look! ___ is ___ now.', '看！……正在……（现在进行时）', ['Look! The boy is reading now.', '看！那个男孩现在正在读书。']],
+        ['Technology ___ our life ___.', '科技让生活……（一般现在时）', ['Technology is changing our life greatly.', '科技正在极大地改变我们的生活。']]
       ]
     }
   },
@@ -329,11 +329,11 @@ var UNITS = [
       title: '介绍一位榜样名人',
       cn: '用 4–5 句话写清身份、品质、事迹与感受',
       frames: [
-        ['___ is my role model.', '……是我的榜样。'],
-        ['He / She was a ___.', '他/她是一位……'],
-        ['He / She was ___ and ___.', '他/她……又……'],
-        ['He / She ___ to ___.', '他/她……来……'],
-        ['I want to learn from him / her.', '我想向他/她学习。']
+        ['___ is my role model.', '……是我的榜样。', ['Gu Fangzhou is my role model.', '顾方舟是我的榜样。']],
+        ['He / She was a ___.', '他/她是一位……', ['He was a great scientist.', '他是一位伟大的科学家。']],
+        ['He / She was ___ and ___.', '他/她……又……', ['He was brave and hard-working.', '他勇敢又勤奋。']],
+        ['He / She ___ to ___.', '他/她……来……', ['He wanted to help more children.', '他想帮助更多孩子。']],
+        ['I want to learn from him / her.', '我想向他/她学习。', ['I want to learn from him.', '我想向他学习。']]
       ]
     }
   },
@@ -392,10 +392,10 @@ var UNITS = [
       title: '介绍一件特别的衣服',
       cn: '用 4 句话写名称、功能、适用场合与环保/科技亮点',
       frames: [
-        ['This is a special ___.', '这是一件特别的……'],
-        ['You can wear it ___.', '你可以在……穿它。'],
-        ['It can keep us ___.', '它能让我们保持……'],
-        ['We can make it from ___.', '我们可以用……制作它。']
+        ['This is a special ___.', '这是一件特别的……', ['This is a special smart coat.', '这是一件特别的智能外套。']],
+        ['You can wear it ___.', '你可以在……穿它。', ['You can wear it in winter.', '你可以在冬天穿它。']],
+        ['It can keep us ___.', '它能让我们保持……', ['It can keep us cool or warm.', '它能让我们保持凉爽或温暖。']],
+        ['We can make it from ___.', '我们可以用……制作它。', ['We can make it from old jeans.', '我们可以用旧牛仔裤制作它。']]
       ]
     }
   },
@@ -455,10 +455,10 @@ var UNITS = [
       title: '介绍中国生肖',
       cn: '用 4 句话写生肖周期、自己的属相与喜欢的生肖文化',
       frames: [
-        ['There are twelve animals in the Chinese zodiac.', '中国生肖有十二种动物。'],
-        ['My zodiac animal is the ___.', '我属……'],
-        ['The zodiac cycle is ___ years.', '生肖一轮是……年。'],
-        ["I'm a big fan of ___ .", '我非常喜欢……']
+        ['There are twelve animals in the Chinese zodiac.', '中国生肖有十二种动物。', ['There are twelve animals in the Chinese zodiac.', '中国生肖有十二种动物。']],
+        ['My zodiac animal is the ___.', '我属……', ['My zodiac animal is the tiger.', '我属虎。']],
+        ['The zodiac cycle is ___ years.', '生肖一轮是……年。', ['The zodiac cycle is 12 years.', '生肖一轮是十二年。']],
+        ["I'm a big fan of ___ .", '我非常喜欢……', ["I'm a big fan of the Chinese zodiac.", '我非常喜欢中国生肖。']]
       ]
     }
   },
@@ -519,9 +519,9 @@ var UNITS = [
       title: '期末三大命题',
       cn: '从三题中任选一题，用 5–8 句话完成（期末真题高频）',
       frames: [
-        ['① My Role Model: ___ is my role model. He / She was ___.', '介绍一位榜样名人'],
-        ['② A Special Piece of Clothing: This is ___. It can ___.', '介绍一件特别的衣服'],
-        ['③ The Chinese Zodiac: My zodiac animal is ___. The cycle is ___.', '介绍中国生肖']
+        ['① My Role Model: ___ is my role model. He / She was ___.', '介绍一位榜样名人', ['Gu Fangzhou is my role model. He was a great scientist.', '顾方舟是我的榜样。他是一位伟大的科学家。']],
+        ['② A Special Piece of Clothing: This is ___. It can ___.', '介绍一件特别的衣服', ['This is a smart coat. It can keep us warm.', '这是一件智能外套。它能让我们保暖。']],
+        ['③ The Chinese Zodiac: My zodiac animal is ___. The cycle is ___.', '介绍中国生肖', ['My zodiac animal is the tiger. The cycle is 12 years.', '我属虎。生肖一轮是十二年。']]
       ]
     }
   }

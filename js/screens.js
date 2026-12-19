@@ -177,12 +177,13 @@ function makeReading(units) {
   return out;
 }
 
-function makeWritingItem(frame, title, unit, sentencePair) {
-  var item = makeSentence(sentencePair[0], sentencePair[1], unit, title);
+function makeWritingItem(frame, title, unit) {
+  var pair = frame[2] || [frame[0], frame[1]];
+  var item = makeSentence(pair[0], pair[1], unit, title);
   item.cat = 'f';
   item.key = frame[0] + '|f';
   item.hint = frame[1] + '\n参考骨架：' + frame[0];
-  item.e = '写作命题「' + title + '」：' + frame[0] + ' / ' + sentencePair[0] + ' — ' + sentencePair[1];
+  item.e = '写作命题「' + title + '」：' + frame[0] + ' / ' + pair[0] + ' — ' + pair[1];
   item.prompt = '写作句型 · 按正确语序组句';
   return item;
 }
@@ -346,8 +347,8 @@ function buildUnitSweep(u) {
 function buildWriting(u) {
   var f = u.writing.frames.slice(0, 4);
   var sents = shuffle(u.sentences);
-  var q = f.map(function (item, i) {
-    return makeWritingItem(item, u.writing.title, u.id, sents[i % sents.length]);
+  var q = f.map(function (item) {
+    return makeWritingItem(item, u.writing.title, u.id);
   });
   q = q.concat(sents.slice(0, 3).map(function (s) {
     return makeSentence(s[0], s[1], u.id, '仿写素材');
@@ -387,7 +388,7 @@ function buildWeekendRun() {
   var r = makeReading(Data.UNITS).slice(0, 3).map(function (x) { x.stage = '阶段 3 · 期末模拟'; return x; });
   var wu = getUnit(8);
   var f = wu.writing.frames.slice(0, 2).map(function (item, i) {
-    var x = makeWritingItem(item, wu.writing.title, 8, wu.sentences[i]);
+    var x = makeWritingItem(item, wu.writing.title, 8);
     x.stage = '阶段 3 · 期末模拟';
     return x;
   });
@@ -409,7 +410,7 @@ function buildFinalExam() {
   q = q.concat(makePhonics(Data.PHONICS_ALL).slice(0, 4));
   q = q.concat(makeReading(Data.UNITS).slice(0, 4));
   var wu = getUnit(8);
-  q = q.concat(makeWritingItem(wu.writing.frames[0], '期末写作命题', 8, wu.sentences[0]));
+  q = q.concat(makeWritingItem(wu.writing.frames[0], '期末写作命题', 8));
   return shuffle(q);
 }
 

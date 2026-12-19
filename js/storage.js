@@ -25,12 +25,24 @@ function defaultData() {
     unitStars: {},
     totalScore: 0,
     bestScore: 0,
+    bestCombo: 0,
     sessions: 0,
     wrongBook: {},
     streak: 0,
     lastPlayDay: '',
     pureMode: false,
-    lastReport: null
+    coins: 0,
+    badges: [],
+    checkins: {},
+    lastReport: null,
+    // 家长约定卡：孩子自定义愿望、家长设置的兑换门槛、兑换记录
+    promise: {
+      prices: {},
+      customWishes: [],
+      activeId: null,
+      history: [],
+      redeemedTotal: 0
+    }
   };
 }
 
@@ -61,6 +73,15 @@ function load() {
   });
   if (!base.wrongBook || typeof base.wrongBook !== 'object') base.wrongBook = {};
   if (!base.unitStars || typeof base.unitStars !== 'object') base.unitStars = {};
+  if (!Array.isArray(base.badges)) base.badges = [];
+  if (!base.checkins || typeof base.checkins !== 'object') base.checkins = {};
+  if (typeof base.coins !== 'number' || base.coins < 0) base.coins = 0;
+  if (!base.promise || typeof base.promise !== 'object') base.promise = defaultData().promise;
+  var pm = base.promise;
+  if (!pm.prices || typeof pm.prices !== 'object') pm.prices = {};
+  if (!Array.isArray(pm.customWishes)) pm.customWishes = [];
+  if (!Array.isArray(pm.history)) pm.history = [];
+  if (typeof pm.redeemedTotal !== 'number') pm.redeemedTotal = 0;
   return base;
 }
 
@@ -74,6 +95,15 @@ function touchDay(data) {
   var y = addDays(-1);
   data.streak = (data.lastPlayDay === y) ? (data.streak || 0) + 1 : 1;
   data.lastPlayDay = t;
+  if (!data.checkins || typeof data.checkins !== 'object') data.checkins = {};
+  if (data.checkins[t] === undefined) data.checkins[t] = 0;
+}
+
+function addCoins(data, amount) {
+  data.coins = (data.coins || 0) + amount;
+  var t = todayStr();
+  if (!data.checkins || typeof data.checkins !== 'object') data.checkins = {};
+  data.checkins[t] = (data.checkins[t] || 0) + amount;
 }
 
 function addEnergy(data, amount) {
@@ -135,11 +165,60 @@ function updateUnitStars(data, unitId, stars) {
   return false;
 }
 
+function promiseData(data) {
+  if (!data.promise || typeof data.promise !== 'object') data.promise = defaultData().promise;
+  return data.promise;
+}
+
+// 家长为某个愿望设置兑换门槛（至少需要的星星币数量）
+function setWishPrice(data, wishId, price) {
+  var p = promiseData(data);
+  var n = Math.floor(Number(price));
+  if (!isFinite(n) || n < 1) n = 1;
+  if (n > 9999) n = 9999;
+  p.prices[wishId] = n;
+  save(data);
+}
+
+// 孩子手动写一个愿望，默认门槛 30 星，之后由家长调整
+function addCustomWish(data, text) {
+  var p = promiseData(data);
+  var id = 'c' + Date.now() + Math.floor(Math.random() * 1000);
+  p.customWishes.push({ id: id, text: String(text || '').trim(), price: 30 });
+  p.activeId = id;
+  save(data);
+  return id;
+}
+
+function removeCustomWish(data, wishId) {
+  var p = promiseData(data);
+  p.customWishes = p.customWishes.filter(function (w) { return w.id !== wishId; });
+  if (p.activeId === wishId) p.activeId = null;
+  save(data);
+}
+
+function setActiveWish(data, wishId) {
+  var p = promiseData(data);
+  p.activeId = wishId;
+  save(data);
+}
+
+// 兑换：星星币足够才扣除，并写入兑换记录
+function redeemWish(data, wish) {
+  var cost = Math.floor(Number(wish && wish.price));
+  if (!isFinite(cost) || cost <= 0 || (data.coins || 0) < cost) return false;
+  var p = promiseData(data);
+  data.coins -= cost;
+  p.history.unshift({ text: wish.text, cost: cost, date: todayStr() });
+  if (p.history.length > 20) p.history.length = 20;
+  p.redeemedTotal = (p.redeemedTotal || 0) + 1;
+  save(data);
+  return true;
+}
+
 function unitUnlocked(data, unitId) {
-  if (unitId === 1 || unitId === 4 || unitId === 8) return true;
-  // 单元 2/3 需前一单元至少 1 星；5/6/7 依次解锁；复习单元可随时进入
-  var prev = unitId - 1;
-  return (data.unitStars[prev] || 0) >= 1;
+  // 全部单元始终开放：孩子可任意选择单元复习，不再按顺序解锁
+  return true;
 }
 
 module.exports = {
@@ -149,6 +228,7 @@ module.exports = {
   load: load,
   save: save,
   touchDay: touchDay,
+  addCoins: addCoins,
   addEnergy: addEnergy,
   useEnergy: useEnergy,
   recordWrong: recordWrong,
@@ -156,5 +236,10 @@ module.exports = {
   dueWrongs: dueWrongs,
   wrongCount: wrongCount,
   updateUnitStars: updateUnitStars,
-  unitUnlocked: unitUnlocked
+  unitUnlocked: unitUnlocked,
+  setWishPrice: setWishPrice,
+  addCustomWish: addCustomWish,
+  removeCustomWish: removeCustomWish,
+  setActiveWish: setActiveWish,
+  redeemWish: redeemWish
 };

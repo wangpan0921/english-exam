@@ -2,6 +2,9 @@
 var Engine = require('./engine.js');
 var Data = require('./data.js');
 var Store = require('./storage.js');
+var Audio = require('./audio.js');
+var Progress = require('./progress.js');
+var Input = require('./input.js');
 var C = Engine.C;
 var W = Engine.W;
 var H = Engine.H;
@@ -36,7 +39,9 @@ function shuffleChoices(item) {
     key: item.q,
     cat: item.cat || 'g',
     passage: item.passage || '',
-    title: item.title || ''
+    title: item.title || '',
+    speak: item.speak || '',
+    speakMode: item.speakMode || ''
   };
 }
 
@@ -75,14 +80,18 @@ function pickWords(pool, n, mode, exclude) {
       distractors.push(x);
     });
     if (mode === 'en2cn') {
+      // 英译汉：题干是英文单词，进入即朗读题干，可点喇叭重听
       return shuffleChoices({
         q: w.en, o: [w.cn].concat(distractors.map(function (d) { return d.cn; })), a: 0,
-        e: w.en + ' = ' + w.cn, tag: 'Unit ' + w.unit + ' 词汇', unit: w.unit, cat: 'w', key: w.en + '|w'
+        e: w.en + ' = ' + w.cn, tag: 'Unit ' + w.unit + ' 词汇', unit: w.unit, cat: 'w', key: w.en + '|w',
+        speak: w.en, speakMode: 'question'
       });
     }
+    // 汉译英：选项为英文单词，点选时朗读该选项
     return shuffleChoices({
       q: '「' + w.cn + '」对应的英文是？', o: [w.en].concat(distractors.map(function (d) { return d.en; })), a: 0,
-      e: w.en + ' = ' + w.cn, tag: 'Unit ' + w.unit + ' 词汇', unit: w.unit, cat: 'w', key: w.en + '|w'
+      e: w.en + ' = ' + w.cn, tag: 'Unit ' + w.unit + ' 词汇', unit: w.unit, cat: 'w', key: w.en + '|w',
+      speak: w.en, speakMode: 'options'
     });
   });
 }
@@ -200,9 +209,9 @@ function header(ui, title, onBack, rightText) {
 function statusBar(ui, save, onTogglePure) {
   ui.card(18, 94, W - 36, 44);
   var e = save.energy || 0;
-  ui.text('⚡ 能量 ' + e, 30, 116, 12, C.dark, 'left', true);
-  ui.text('★ 星星 ' + totalStars(save), 132, 116, 12, C.dark, 'left', true);
-  ui.text('错题 ' + Store.wrongCount(save), 235, 116, 12, C.dark, 'left', true);
+  ui.text('⚡ 能量 ' + e, 28, 116, 11, C.dark, 'left', true);
+  ui.text('★ 星星币 ' + (save.coins || 0), 106, 116, 11, C.dark, 'left', true);
+  ui.text('错题 ' + Store.wrongCount(save), 216, 116, 11, C.dark, 'left', true);
   ui.button(W - 92, 104, 64, 24, save.pureMode ? '纯复习✓' : '纯复习', onTogglePure, {
     fill: save.pureMode ? C.softGreen : '#F1F5F9',
     color: save.pureMode ? C.success : C.muted,
@@ -238,7 +247,7 @@ function homeScreen() {
 
       // 快捷入口
       var items = [
-        { t: '单元地图', d: '28 课逐关攻克', c: '#3B82F6', bg: C.softBlue, fn: function () { go('map'); } },
+        { t: '单元地图', d: '8 单元任选复习', c: '#3B82F6', bg: C.softBlue, fn: function () { go('map'); } },
         { t: '期末模拟卷', d: '全册综合限时', c: '#EF4444', bg: C.softRed, fn: function () { startFinalExam(); } },
         { t: '语法快判', d: '时态 · 句型 76 题', c: '#8B5CF6', bg: '#F5F3FF', fn: function () { startGrammarDrill(); } },
         { t: '发音雷达', d: '语音 22 题', c: '#06B6D4', bg: '#ECFEFF', fn: function () { startPhonicsDrill(); } },
@@ -256,12 +265,20 @@ function homeScreen() {
         ui.hit(x, y, 165, 80, it.fn, it.t);
       });
 
+      // 趣味入口：成就墙 / 打卡日历 / 家长约定卡
+      ui.button(18, 574, 110, 34, '🏅 成就墙', function () { go('badges'); },
+        { fill: C.softAmber, color: C.amber, size: 12, bold: true });
+      ui.button(133, 574, 110, 34, '📅 打卡 ' + (S.save.streak || 0) + ' 天', function () { go('checkin'); },
+        { fill: C.softBlue, color: C.primaryDark, size: 12, bold: true });
+      ui.button(248, 574, 109, 34, '🎁 家长约定', function () { go('promise'); },
+        { fill: C.softGreen, color: C.success, size: 12, bold: true });
+
       statusBar(ui, S.save, function () {
         S.save.pureMode = !S.save.pureMode;
         Store.save(S.save);
       });
 
-      ui.text('无广告 · 离线可玩 · 20 分钟温和提醒', W / 2, 630, 11, C.muted, 'center');
+      ui.text('无广告 · 离线可玩 · 20 分钟温和提醒', W / 2, 640, 11, C.muted, 'center');
     }
   };
 }
@@ -275,20 +292,15 @@ function mapScreen() {
       Data.UNITS.forEach(function (u, idx) {
         var col = idx % 2, row = Math.floor(idx / 2);
         var x = 18 + col * 174, y = 98 + row * 132;
-        var unlocked = Store.unitUnlocked(S.save, u.id);
         var stars = S.save.unitStars[u.id] || 0;
-        ui.card(x, y, 165, 118, unlocked ? C.card : '#F8FAFC');
+        ui.card(x, y, 165, 118, C.card);
         ui.rect(x, y, 165, 6, u.color, null, 3);
         ui.text('Unit ' + u.id, x + 12, y + 24, 12, u.color, 'left', true);
-        ui.text(unlocked ? u.cn : '未解锁', x + 12, y + 46, 15, unlocked ? C.dark : C.muted, 'left', true);
+        ui.text(u.cn, x + 12, y + 46, 15, C.dark, 'left', true);
         ui.text(ui.fit(u.theme, 10, 141), x + 12, y + 68, 10, C.muted);
         ui.text(ui.fit(u.title, 9, 141), x + 12, y + 84, 9, C.muted);
-        ui.stars(x + 82, y + 24, unlocked ? stars : 0, 13);
-        if (unlocked) {
-          ui.hit(x, y, 165, 118, function () { go('mode', u.id); }, 'Unit ' + u.id);
-        } else {
-          ui.text('先通关前一单元', x + 82, y + 102, 10, C.muted, 'center');
-        }
+        ui.stars(x + 82, y + 24, stars, 13);
+        ui.hit(x, y, 165, 118, function () { go('mode', u.id); }, 'Unit ' + u.id);
       });
       ui.button(18, 632, W - 36, 26, '全书混合 · 期末模拟卷 →', function () { startFinalExam(); },
         { fill: C.softRed, color: C.danger, size: 12, r: 10 });
@@ -305,7 +317,7 @@ function modeScreen(unitId) {
     { t: '发音雷达', d: 'Letters and Sounds 专项', c: '#06B6D4', bg: '#ECFEFF', q: function () { return u.phonics.length ? makePhonics(u.phonics) : makePhonics(Data.PHONICS_ALL.slice(0, 6)); } },
     { t: '故事寻宝', d: '课文主题短文 + 细节题', c: '#F59E0B', bg: C.softAmber, q: function () { return makeReading([u]); } },
     { t: '句子工坊', d: '写作骨架 + 仿写组句', c: '#10B981', bg: C.softGreen, q: function () { return buildWriting(u); } },
-    { t: '单元综合测', d: '全题型混合 · 评星解锁', c: '#EF4444', bg: C.softRed, q: function () { return buildUnitTest(u); } }
+    { t: '单元综合测', d: '全题型混合 · 评星挑战', c: '#EF4444', bg: C.softRed, q: function () { return buildUnitTest(u); } }
   ];
   return {
     render: function (ui) {
@@ -495,6 +507,7 @@ function startQuiz(title, questions, unitId, isUnitTest, type, limitSec) {
     correct: 0,
     combo: 0,
     maxCombo: 0,
+    coinGain: 0,
     score: 0,
     catTotal: {},
     catRight: {},
@@ -506,8 +519,10 @@ function startQuiz(title, questions, unitId, isUnitTest, type, limitSec) {
     remain: limitSec || 0,
     feedback: null,
     picked: [],
+    autoSpoke: false,
     done: false
   };
+  Audio.resetRewards();
   go('quiz');
 }
 
@@ -523,6 +538,11 @@ function quizScreen() {
     render: function (ui) {
       if (qz.done) return;
       var q = qz.questions[qz.idx];
+      // 英译汉：进入题目自动朗读题干英文一次；切题后由“下一题”重置 autoSpoke
+      if (!qz.autoSpoke && q.speakMode === 'question' && q.speak) {
+        qz.autoSpoke = true;
+        Audio.speak(q.speak);
+      }
       ui.clear(C.bg);
       header(ui, qz.title, function () { go('home'); }, (qz.idx + 1) + '/' + qz.questions.length);
       ui.progress(18, 88, W - 36, 6, qz.idx / qz.questions.length, C.primary);
@@ -549,8 +569,14 @@ function quizScreen() {
       var promptText = q.kind === 'choice' ? q.q : (q.prompt + '\n' + q.hint);
       var promptH = ui.wrapHeight(promptText, q.kind === 'choice' ? 16 : 15, 22, W - 68) + 30;
       ui.card(18, y, W - 36, promptH);
+      var hasAudio = !!q.speak && Audio.has(q.speak);
       if (q.kind === 'choice') {
-        ui.wrap(q.q, 34, y + 16, 16, C.dark, 22, W - 68);
+        ui.wrap(q.q, 34, y + 16, 16, C.dark, 22, W - (hasAudio ? 108 : 68));
+        if (hasAudio) {
+          ui.button(W - 74, y + 12, 44, 30, '🔊', function () {
+            Audio.speak(q.speak);
+          }, { fill: C.softBlue, color: C.primaryDark, size: 15, r: 10, hitLabel: '朗读' });
+        }
       } else {
         ui.text(q.prompt, 34, y + 15, 11, C.primary, 'left', true);
         ui.wrap(q.hint, 34, y + 36, 15, C.dark, 21, W - 68);
@@ -598,6 +624,8 @@ function quizScreen() {
           if (by > 570) return;
           ui.button(bx, by, 110, 34, chunk, function () {
             if (qz.feedback) return;
+            // 拼句子/短语拼写：点词块即朗读该词块（字母片段查不到映射会静默）
+            Audio.speak(chunk);
             qz.picked.push(ci);
             if (qz.picked.length === q.chunks.length) checkAssemble();
           }, { fill: C.card, color: C.dark, size: 12, r: 10, stroke: C.line });
@@ -620,6 +648,7 @@ function quizScreen() {
           function () {
             qz.feedback = null;
             qz.picked = [];
+            qz.autoSpoke = false;
             if (qz.idx + 1 >= qz.questions.length) finishQuiz();
             else qz.idx++;
           }, { fill: qz.feedback.correct ? C.success : C.primary, size: 14, bold: true });
@@ -631,6 +660,12 @@ function quizScreen() {
 function answerChoice(i) {
   var qz = S.quiz;
   var q = qz.questions[qz.idx];
+  // 汉译英：点选时朗读所选英文选项，建立音-形-义联系
+  if (q.speakMode === 'options' && q.o && q.o[i]) {
+    Audio.speak(q.o[i]);
+  } else if (q.speakMode === 'question' && q.speak) {
+    Audio.speak(q.speak);
+  }
   var ok = i === q.a;
   applyResult(q, ok, i);
   qz.feedback = { correct: ok, wrong: !ok, picked: i, gain: ok ? (10 + qz.combo * 2) : 0 };
@@ -660,6 +695,18 @@ function applyResult(q, ok, picked) {
     qz.catRight[cat] = (qz.catRight[cat] || 0) + 1;
     Store.recordRight(S.save, { en: base, kind: cat });
     Store.addEnergy(S.save, 1);
+    // 每答对 1 题 +1 星星币
+    Store.addCoins(S.save, 1);
+    qz.coinGain = (qz.coinGain || 0) + 1;
+    // 连对 5/10/15... 题：+5 星星币 + 鼓励语音 + 烟花特效；与选项发音错开避免打断
+    if (qz.combo > 0 && qz.combo % 5 === 0) {
+      Store.addCoins(S.save, 5);
+      qz.coinGain = (qz.coinGain || 0) + 5;
+      // 先取出本轮鼓励词：烟花上叠加显示，380ms 后再播放对应语音，避免和选项发音打架
+      var rewardWord = Audio.nextRewardWord();
+      Engine.Fireworks.celebrate(qz.combo, rewardWord);
+      setTimeout(function () { Audio.speak(rewardWord); }, 380);
+    }
   } else {
     qz.combo = 0;
     qz.mistakes.push(q.e);
@@ -672,6 +719,12 @@ function finishQuiz() {
   var qz = S.quiz;
   var rate = qz.correct / qz.questions.length;
   var stars = rate >= 0.9 ? 3 : (rate >= 0.7 ? 2 : 1);
+  var coinGain = qz.coinGain || 0;
+  // 单元测首次拿到 3 星，额外奖励 10 星星币
+  if (qz.isUnitTest && stars === 3 && (S.save.unitStars[qz.unitId] || 0) < 3) {
+    Store.addCoins(S.save, 10);
+    coinGain += 10;
+  }
   S.lastReport = {
     title: qz.title,
     total: qz.questions.length,
@@ -680,6 +733,9 @@ function finishQuiz() {
     stars: stars,
     score: qz.score,
     maxCombo: qz.maxCombo,
+    coinGain: coinGain,
+    totalCoins: S.save.coins || 0,
+    freshBadges: [],
     catTotal: qz.catTotal,
     catRight: qz.catRight,
     mistakes: qz.mistakes.slice(0, 6),
@@ -689,7 +745,11 @@ function finishQuiz() {
   if (qz.isUnitTest) Store.updateUnitStars(S.save, qz.unitId, stars);
   S.save.totalScore += qz.score;
   if (qz.score > S.save.bestScore) S.save.bestScore = qz.score;
+  if (!S.save.bestCombo || qz.maxCombo > S.save.bestCombo) S.save.bestCombo = qz.maxCombo;
   S.save.sessions += 1;
+  // 成就依赖上面的 sessions / unitStars / bestCombo / coins，最后统一检测
+  var fresh = Progress.syncBadges(S.save, { maxCombo: qz.maxCombo });
+  S.lastReport.freshBadges = fresh;
   S.save.lastReport = S.lastReport;
   Store.save(S.save);
   qz.done = true;
@@ -708,11 +768,16 @@ function reportScreen() {
       ui.clear(C.bg);
       header(ui, '本轮战报', function () { go('home'); }, r.title);
       ui.card(18, 98, W - 36, 156);
-      ui.stars(W / 2, 134, r.stars, 26);
-      ui.text(r.rate + '%  正确率', W / 2, 176, 22, C.dark, 'center', true);
+      ui.stars(W / 2, 128, r.stars, 24);
+      ui.text(r.rate + '%  正确率', W / 2, 166, 20, C.dark, 'center', true);
       ui.text('答对 ' + r.correct + '/' + r.total + ' 题 · 得分 ' + r.score + ' · 最高连击 ×' + r.maxCombo,
-        W / 2, 206, 11, C.muted, 'center');
-      ui.text('获得能量 +' + Math.min(12, r.correct), W / 2, 230, 11, C.success, 'center');
+        W / 2, 192, 10, C.muted, 'center');
+      ui.text('★ 本轮 +' + (r.coinGain || 0) + ' 星星币（累计 ' + (r.totalCoins || 0) + '） · 能量 +' + Math.min(12, r.correct),
+        W / 2, 213, 10, C.success, 'center');
+      if (r.freshBadges && r.freshBadges.length) {
+        var names = r.freshBadges.map(function (b) { return b.name; }).join('、');
+        ui.text('★ 解锁成就：' + ui.fit(names, 11, W - 76), W / 2, 237, 11, C.amber, 'center', true);
+      }
 
       ui.card(18, 268, W - 36, 176);
       ui.text('考点掌握热力', 32, 288, 14, C.dark, 'left', true);
@@ -803,6 +868,244 @@ function wrongScreen() {
   };
 }
 
+// ============ 成就墙 ============
+function badgesScreen() {
+  return {
+    render: function (ui) {
+      ui.clear(C.bg);
+      header(ui, '成就墙', function () { go('home'); },
+        Progress.unlockedCount(S.save) + '/' + Progress.BADGES.length + ' 已解锁');
+      ui.card(18, 98, W - 36, 72);
+      ui.text('★ 星星币 ' + (S.save.coins || 0), 32, 122, 15, C.dark, 'left', true);
+      ui.text('每答对 +1 · 连击达标 +5 · 单元满星 +10', 32, 148, 11, C.muted);
+
+      Progress.BADGES.forEach(function (b, i) {
+        var col = i % 2, row = Math.floor(i / 2);
+        var x = 18 + col * 177, y = 182 + row * 100;
+        var got = (S.save.badges || []).indexOf(b.id) >= 0;
+        ui.card(x, y, 165, 90, got ? C.card : '#F8FAFC');
+        ui.rect(x + 12, y + 13, 38, 38, got ? b.color : '#E2E8F0', null, 10);
+        ui.text(b.icon, x + 31, y + 32, 17, got ? '#FFFFFF' : '#94A3B8', 'center', true);
+        ui.text(got ? b.name : '未解锁', x + 60, y + 26, 13, got ? C.dark : C.muted, 'left', true);
+        ui.text(ui.fit(b.desc, 10, 96), x + 60, y + 46, 10, got ? C.muted : '#CBD5E1');
+        if (got) {
+          ui.text('✓ 已获得', x + 60, y + 66, 10, C.success, 'left', true);
+        } else {
+          ui.text('继续加油', x + 60, y + 66, 10, '#CBD5E1');
+        }
+      });
+      ui.text('全部成就均可离线获得，不涉及任何真实奖励或交易', W / 2, 600, 10, C.muted, 'center');
+    }
+  };
+}
+
+// ============ 每日打卡日历 ============
+function checkinScreen() {
+  return {
+    render: function (ui) {
+      ui.clear(C.bg);
+      header(ui, '打卡日历', function () { go('home'); }, '坚持就是胜利');
+      var days = Progress.recentCheckins(S.save, 14);
+      var activeDays = days.filter(function (d) { return d.active; }).length;
+      ui.card(18, 98, W - 36, 86);
+      ui.text('连续打卡 ' + (S.save.streak || 0) + ' 天', 32, 126, 18, C.primaryDark, 'left', true);
+      ui.text('近 14 天打卡 ' + activeDays + ' 天 · 累计 ' + (S.save.coins || 0) + ' 星星币',
+        32, 156, 11, C.muted);
+      ui.text('每天复习都能打卡，连续天数不中断', 32, 173, 10, C.muted);
+
+      ui.card(18, 198, W - 36, 210);
+      ui.text('最近 14 天', 32, 222, 13, C.dark, 'left', true);
+      var cw = 42, ch = 52, gx = 6, gy = 8;
+      var startX = 30, startY = 246;
+      days.forEach(function (d, i) {
+        var col = i % 7, row = Math.floor(i / 7);
+        var x = startX + col * (cw + gx), y = startY + row * (ch + gy);
+        ui.rect(x, y, cw, ch, d.active ? C.softGreen : '#F1F5F9', null, 8);
+        ui.text(d.label, x + cw / 2, y + 13, 9, d.active ? C.success : C.muted, 'center');
+        if (d.active) {
+          ui.text('✓', x + cw / 2, y + 32, 18, C.success, 'center', true);
+          ui.text('+' + d.coins, x + cw / 2, y + 45, 9, C.success, 'center');
+        } else {
+          ui.text('·', x + cw / 2, y + 34, 18, '#CBD5E1', 'center');
+        }
+      });
+
+      ui.card(18, 422, W - 36, 120);
+      ui.text('为什么要坚持？', 32, 446, 13, C.dark, 'left', true);
+      ui.wrap('艾宾浩斯遗忘曲线告诉我们：分散在多天复习，比一天突击记得更牢。每天 20 分钟，周末轻松过关。',
+        32, 470, 11, C.muted, 17, W - 68);
+      ui.text('连续 3 天 / 7 天可解锁成就徽章', 32, 522, 10, C.amber, 'left', true);
+    }
+  };
+}
+
+// ============ 家长约定卡：默认愿望 + 孩子自写愿望 + 家长设置兑换门槛 ============
+// 纯亲子激励，不涉及真实货币、实物交易或抽奖；兑换由家长确认后扣币。
+function promiseScreen() {
+  function refresh() { go('promise'); }
+  var wish = Progress.activeWish(S.save);
+  var prog = Progress.wishProgress(S.save, wish);
+  var p = S.save.promise || {};
+
+  function toast(msg, icon) {
+    if (typeof wx !== 'undefined' && wx.showToast) {
+      wx.showToast({ title: msg, icon: icon || 'none' });
+    }
+  }
+
+  function onWriteWish() {
+    Input.textInput({
+      title: '写一个我的愿望',
+      value: '',
+      placeholder: '例如：和爸爸一起搭一次积木'
+    }, function (text) {
+      text = String(text || '').trim();
+      if (!text) return;
+      if (text.length > 30) text = text.slice(0, 30);
+      Store.addCustomWish(S.save, text);
+      toast('愿望已写进约定卡', 'success');
+      refresh();
+    });
+  }
+
+  function onSetPrice() {
+    Input.textInput({
+      title: '家长设置兑换门槛',
+      value: String(wish.price),
+      placeholder: '输入需要的星星币数量'
+    }, function (text) {
+      var n = parseInt(String(text).replace(/[^\d]/g, ''), 10);
+      if (!n || n < 1) { toast('请输入 1 以上的数字'); return; }
+      if (n > 9999) n = 9999;
+      Store.setWishPrice(S.save, wish.id, n);
+      toast('兑换门槛设为 ' + n + ' 星', 'success');
+      refresh();
+    });
+  }
+
+  function onRedeem() {
+    if (!prog.ready) { toast('还差 ' + prog.remain + ' 枚星星币'); return; }
+    var doIt = function () {
+      if (Store.redeemWish(S.save, wish)) {
+        toast('兑换成功，截图发给家长吧', 'success');
+        refresh();
+      }
+    };
+    if (typeof wx !== 'undefined' && wx.showModal) {
+      wx.showModal({
+        title: '申请兑换',
+        content: '用 ' + prog.price + ' 星星币兑换「' + wish.text + '」？确认后请截图发给家长。',
+        confirmText: '确认兑换',
+        cancelText: '再想想',
+        success: function (res) { if (res && res.confirm) doIt(); }
+      });
+    } else {
+      doIt();
+    }
+  }
+
+  return {
+    render: function (ui) {
+      ui.clear(C.bg);
+      header(ui, '家长约定卡', function () { go('home'); }, '给家长看');
+
+      ui.card(18, 86, W - 36, 50, C.softAmber);
+      ui.wrap('攒星星币，兑换一个亲子小约定。截图发给家长，由家长确认兑现。',
+        30, 106, 10.5, '#92400E', 16, W - 60);
+
+      ui.card(18, 144, W - 36, 50);
+      ui.text('★ ' + (S.save.coins || 0) + ' 星星币', 32, 169, 15, C.amber, 'left', true);
+      ui.text('🏅 ' + Progress.unlockedCount(S.save) + ' 成就 · 连续 ' + (S.save.streak || 0) + ' 天',
+        W - 32, 169, 10, C.muted, 'right');
+
+      // 约定主卡
+      ui.card(18, 202, W - 36, 196, '#FFFFFF');
+      ui.rect(18, 202, W - 36, 7, C.amber, null, 3);
+      ui.text('当前目标愿望', W / 2, 226, 11, C.muted, 'center');
+      if (wish.source === 'custom') {
+        ui.button(W - 76, 214, 54, 22, '✕ 删除', function () {
+          Store.removeCustomWish(S.save, wish.id);
+          refresh();
+        }, { fill: C.softRed, color: C.danger, size: 10, r: 11 });
+      }
+      ui.wrap('「' + wish.text + '」', W / 2, 254, 14, C.primaryDark, 20, W - 60, 'center');
+      ui.text('兑换门槛 ★ ' + prog.price, W / 2, 308, 13, C.amber, 'center', true);
+      ui.progress(40, 326, W - 80, 9, prog.ratio, prog.ready ? C.success : C.primary);
+      ui.text('已攒 ' + prog.coins + ' / ' + prog.price + ' 星', W / 2, 350, 10, C.muted, 'center');
+      ui.text(prog.ready ? '✓ 已攒够，快找家长兑换！' : '还差 ' + prog.remain + ' 枚，继续加油～',
+        W / 2, 376, 12, prog.ready ? C.success : C.dark, 'center', true);
+
+      // 三个操作入口
+      ui.button(18, 406, 110, 32, '换一个愿望', function () {
+        var nxt = Progress.nextWish(S.save, wish.id);
+        if (nxt) Store.setActiveWish(S.save, nxt.id);
+        refresh();
+      }, { fill: C.softBlue, color: C.primaryDark, size: 11, bold: true, r: 10 });
+      ui.button(133, 406, 110, 32, '自己写愿望', onWriteWish,
+        { fill: C.softGreen, color: C.success, size: 11, bold: true, r: 10 });
+      ui.button(248, 406, 109, 32, '家长设门槛', onSetPrice,
+        { fill: C.softAmber, color: C.amber, size: 11, bold: true, r: 10 });
+
+      ui.button(18, 446, W - 36, 38,
+        prog.ready ? '✓ 申请兑换（-' + prog.price + ' ★）' : '★ 还差 ' + prog.remain + ' 枚',
+        onRedeem, {
+          fill: prog.ready ? C.success : '#E2E8F0',
+          color: prog.ready ? '#FFFFFF' : C.muted,
+          size: 13, bold: true, r: 12
+        });
+
+      // 兑换记录
+      ui.card(18, 494, W - 36, 64);
+      ui.text('最近兑换', 30, 512, 11, C.dark, 'left', true);
+      if (p.history && p.history.length) {
+        var h = p.history[0];
+        ui.text(ui.fit(h.text, 10, W - 130), 30, 536, 10, C.muted);
+        ui.text('-' + h.cost + '★ · ' + h.date, W - 30, 536, 10, C.success, 'right');
+      } else {
+        ui.text('还没有兑换记录，攒够星星币就能兑换啦', 30, 536, 10, C.muted);
+      }
+
+      ui.button(18, 568, 170, 32, '📖 玩法规则', function () { go('promiseRules'); },
+        { fill: C.softBlue, color: C.primaryDark, size: 11, bold: true, r: 10 });
+      ui.button(193, 568, 164, 32, '返回首页', function () { go('home'); },
+        { fill: '#E2E8F0', color: C.dark, size: 11, r: 10 });
+      ui.text('亲子激励约定 · 不涉及真实货币或交易', W / 2, 618, 9, C.muted, 'center');
+    }
+  };
+}
+
+// ============ 星星币约定 · 玩法规则 ============
+function promiseRulesScreen() {
+  var rules = [
+    ['① 怎么赚星星币', '每答对 1 题 +1 ★；连对 5 题额外 +5 ★；单元测首次拿到 3 星 +10 ★。'],
+    ['② 谁来定愿望', '可以从 6 个推荐愿望里挑，也可以让孩子点「自己写愿望」输入自己的小心愿。'],
+    ['③ 谁来定门槛', '家长给每个愿望设置兑换门槛（需要多少 ★），建议 20～100 ★，可按难度调整。'],
+    ['④ 攒够就兑换', '星星币达到门槛后点「申请兑换」，把屏幕截图发给家长。'],
+    ['⑤ 家长确认兑现', '家长确认后扣除相应星星币，愿望记为已兑换，孩子可继续攒币换下一个。']
+  ];
+  return {
+    render: function (ui) {
+      ui.clear(C.bg);
+      header(ui, '星星币约定 · 玩法规则', function () { go('promise'); }, '家长必读');
+      ui.card(18, 96, W - 36, 74, C.softAmber);
+      ui.wrap('把复习变成亲子小约定：孩子攒星星币，换家长兑现的一个小心愿。全程无真实货币、无交易、无抽奖。',
+        32, 120, 11, '#92400E', 18, W - 68);
+
+      var y = 184;
+      rules.forEach(function (r) {
+        var h = ui.wrapHeight(r[1], 10.5, 16, W - 84) + 34;
+        ui.card(18, y, W - 36, h);
+        ui.text(r[0], 32, y + 18, 12, C.primaryDark, 'left', true);
+        ui.wrap(r[1], 32, y + 38, 10.5, C.dark, 16, W - 84);
+        y += h + 8;
+      });
+      ui.text('温馨提示：请及时兑现约定，保护孩子的积极性。', W / 2, y + 12, 10, C.amber, 'center');
+      ui.button(18, H - 46, W - 36, 32, '我知道了，返回约定卡', function () { go('promise'); },
+        { fill: C.primary, size: 13, bold: true });
+    }
+  };
+}
+
 function go(name, param) {
   if (name === 'home') Engine.setScreen(homeScreen());
   else if (name === 'map') Engine.setScreen(mapScreen());
@@ -810,6 +1113,10 @@ function go(name, param) {
   else if (name === 'quiz') Engine.setScreen(quizScreen());
   else if (name === 'report') Engine.setScreen(reportScreen());
   else if (name === 'wrong') Engine.setScreen(wrongScreen());
+  else if (name === 'badges') Engine.setScreen(badgesScreen());
+  else if (name === 'checkin') Engine.setScreen(checkinScreen());
+  else if (name === 'promise') Engine.setScreen(promiseScreen());
+  else if (name === 'promiseRules') Engine.setScreen(promiseRulesScreen());
 }
 
 function start() {

@@ -209,6 +209,182 @@ function drawStar(cx, cy, r, color) {
   ctx.fill();
 }
 
+// ===== 烟花粒子特效：连击里程碑的覆盖层，绘制于所有页面之上 =====
+var Fireworks = (function () {
+  var rockets = [];
+  var particles = [];
+  var banners = [];
+  // 在浅色背景上高对比的鲜艳色（避免浅黄/白，防止泛白不显眼）
+  var palette = ['#EF4444', '#F43F5E', '#EC4899', '#D946EF', '#8B5CF6',
+    '#6366F1', '#2563EB', '#0EA5E9', '#06B6D4', '#10B981', '#F59E0B'];
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function makeRocket() {
+    var tx = rand(70, 305);
+    var ty = rand(90, 280);
+    return {
+      x: tx + rand(-30, 30), y: H + 10,
+      tx: tx, ty: ty,
+      vx: 0, vy: -rand(320, 460),
+      color: pick(palette), core: pick(['#FDE047', '#FBBF24', '#FB923C']), trail: []
+    };
+  }
+
+  function burst(x, y, color, core) {
+    var n = 56 + Math.floor(Math.random() * 24);
+    for (var i = 0; i < n; i++) {
+      var ang = (Math.PI * 2 * i) / n + rand(-0.05, 0.05);
+      var speed = rand(70, 190);
+      var l = rand(0.75, 1.35);
+      particles.push({
+        x: x, y: y, px: x, py: y,
+        vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+        life: l, maxLife: l,
+        color: Math.random() < 0.85 ? color : pick(palette),
+        size: rand(2.2, 3.8), gravity: rand(90, 150), drag: rand(0.9, 1.6)
+      });
+    }
+    // 中心闪光用亮金/橙，在浅背景上比纯白更醒目
+    for (var j = 0; j < 10; j++) {
+      var l2 = rand(0.25, 0.45);
+      particles.push({
+        x: x, y: y, px: x, py: y,
+        vx: rand(-30, 30), vy: rand(-30, 30),
+        life: l2, maxLife: l2, color: core || '#FBBF24',
+        size: rand(3, 5), gravity: 20, drag: 2.2
+      });
+    }
+  }
+
+  function launch(count) {
+    count = count || 1;
+    for (var i = 0; i < count; i++) rockets.push(makeRocket());
+  }
+
+  function celebrate(combo, word) {
+    launch(2);
+    banners.push({
+      text: '连击 ×' + (combo || 5) + '!',
+      life: 1.5, maxLife: 1.5, y: 286, size: 30,
+      fill: '#E11D48', stroke: '#9F1239'
+    });
+    // 把当时读出的鼓励词叠在烟花上方，大字突出（如 EXCELLENT）
+    if (word) {
+      banners.push({
+        text: String(word).toUpperCase(),
+        life: 1.8, maxLife: 1.8, y: 340, size: 42,
+        fill: '#2563EB', stroke: '#1E3A8A'
+      });
+    }
+  }
+
+  function update(dt) {
+    for (var i = rockets.length - 1; i >= 0; i--) {
+      var r = rockets[i];
+      r.trail.push({ x: r.x, y: r.y });
+      if (r.trail.length > 8) r.trail.shift();
+      r.x += r.vx * dt;
+      r.y += r.vy * dt;
+      r.vy += 60 * dt;
+      if (r.y <= r.ty || r.vy >= 0) {
+        burst(r.x, r.y, r.color, r.core);
+        rockets.splice(i, 1);
+      }
+    }
+    for (var k = particles.length - 1; k >= 0; k--) {
+      var p = particles[k];
+      p.px = p.x; p.py = p.y;
+      p.vx -= p.vx * p.drag * dt;
+      p.vy += p.gravity * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(k, 1);
+    }
+    for (var b = banners.length - 1; b >= 0; b--) {
+      banners[b].life -= dt;
+      if (banners[b].life <= 0) banners.splice(b, 1);
+    }
+  }
+
+  function draw(c) {
+    if (!rockets.length && !particles.length && !banners.length) return;
+    c.save();
+    // 不用 lighter：浅色背景上加法混合会把彩色冲成白色。改用正常混合保持饱和色。
+    rockets.forEach(function (r) {
+      c.strokeStyle = r.color;
+      c.lineWidth = 2.4;
+      c.lineCap = 'round';
+      for (var t = 1; t < r.trail.length; t++) {
+        c.globalAlpha = (t / r.trail.length) * 0.8;
+        c.beginPath();
+        c.moveTo(r.trail[t - 1].x, r.trail[t - 1].y);
+        c.lineTo(r.trail[t].x, r.trail[t].y);
+        c.stroke();
+      }
+      c.globalAlpha = 1;
+      c.fillStyle = r.core || '#FBBF24';
+      c.beginPath();
+      c.arc(r.x, r.y, 3, 0, Math.PI * 2);
+      c.fill();
+    });
+    particles.forEach(function (p) {
+      var a = Math.max(0, p.life / p.maxLife);
+      c.globalAlpha = a;
+      // 白色细描边让彩色粒子在浅背景上更清晰
+      c.strokeStyle = 'rgba(255,255,255,0.85)';
+      c.lineWidth = p.size + 1.4;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(p.px, p.py);
+      c.lineTo(p.x, p.y);
+      c.stroke();
+      c.strokeStyle = p.color;
+      c.lineWidth = p.size;
+      c.beginPath();
+      c.moveTo(p.px, p.py);
+      c.lineTo(p.x, p.y);
+      c.stroke();
+      c.fillStyle = p.color;
+      c.beginPath();
+      c.arc(p.x, p.y, p.size * 0.62, 0, Math.PI * 2);
+      c.fill();
+    });
+    c.globalAlpha = 1;
+    banners.forEach(function (b) {
+      var t = 1 - b.life / b.maxLife;
+      c.globalAlpha = Math.min(1, b.life / 0.5);
+      var yy = b.y - t * 44;
+      var size = b.size || 32;
+      // 出现瞬间轻微放大回弹，增强“弹出”感
+      var pop = b.life > b.maxLife - 0.16
+        ? 1 + ((b.life - (b.maxLife - 0.16)) / 0.16) * 0.22
+        : 1;
+      c.font = '700 ' + Math.round(size * pop) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      // 白色外描边 + 深色内描边 + 亮色填充：在浅背景上醒目
+      c.lineJoin = 'round';
+      c.lineWidth = Math.max(6, size * 0.22);
+      c.strokeStyle = '#FFFFFF';
+      c.strokeText(b.text, W / 2, yy);
+      c.lineWidth = Math.max(3, size * 0.1);
+      c.strokeStyle = b.stroke || '#9F1239';
+      c.strokeText(b.text, W / 2, yy);
+      c.fillStyle = b.fill || '#E11D48';
+      c.fillText(b.text, W / 2, yy);
+    });
+    c.restore();
+    c.globalAlpha = 1;
+  }
+
+  function clear() { rockets = []; particles = []; banners = []; }
+
+  return { launch: launch, celebrate: celebrate, update: update, draw: draw, clear: clear };
+})();
+
 function resize() {
   var info = getInfo();
   winW = info.windowWidth;
@@ -267,6 +443,8 @@ function tick(dt) {
     if (current.update) current.update(dt);
     if (current.render) current.render(UI);
   }
+  Fireworks.update(dt);
+  Fireworks.draw(ctx);
   ctx.restore();
 }
 
@@ -307,5 +485,6 @@ module.exports = {
   UI: UI,
   C: C,
   W: W,
-  H: H
+  H: H,
+  Fireworks: Fireworks
 };

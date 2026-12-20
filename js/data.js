@@ -57,9 +57,9 @@ var UNITS = [
       {q: 'I ___photos and had a picnic with my friends.', o: ['take', 'taken', 'took', 'taking'], a: 2, e: 'take 的不规则过去式是 took。', tag: '不规则过去式' }
     ],
     phonics: [
-      {q: '选出与 are 中划线部分发音相同的单词：care', o: ['chair', 'hear', 'more', 'near'], a: 0, e: 'are / air / ere 常发 /eə/：care, share, chair, air, where。', tag: 'are / air / ere → /eə/' },
+      {q: '选出与 are 中划线部分发音相同的单词：care', o: ['chair', 'hear', 'more', 'near'], a: 0, e: 'are / air / ere 常发 /eə/：care, share, chair, air, where。', tag: 'are / air / ere → /eə/', underline: ['are', 'care'] },
       {q: '哪个单词含有 /eə/ 音？', o: ['where', 'here', 'dear', 'beer'], a: 0, e: 'where 中 ere 发 /eə/；here / dear / beer 发 /ɪə/。', tag: 'are / air / ere → /eə/' },
-      {q: 'share 与下列哪个词划线部分发音相同？', o: ['air', 'ear', 'oor', 'hear'], a: 0, e: 'share 中 are 与 air 都发 /eə/。', tag: 'are / air / ere → /eə/' }
+      {q: 'share 与下列哪个词划线部分发音相同？', o: ['air', 'ear', 'oor', 'hear'], a: 0, e: 'share 中 are 与 air 都发 /eə/。', tag: 'are / air / ere → /eə/', underline: ['are', 'air'] }
     ],
     reading: {
       title: "Lily's Summer Camp",
@@ -130,9 +130,9 @@ var UNITS = [
       {q: 'We must ___ the traffic rules.', o: ['follow', 'follows', 'following', 'followed'], a: 0, e: 'must 后接动词原形 follow。', tag: 'must + 原形' }
     ],
     phonics: [
-      {q: 'near 中 ear 的发音是？', o: ['/ɪə/', '/eə/', '/ɔː/', '/eɪ/'], a: 0, e: 'ear 常见两读：near, hear 读 /ɪə/；bear, wear 读 /eə/。', tag: 'ear 两读' },
-      {q: '选出与 bear 中 ear 发音相同的词：', o: ['wear', 'hear', 'near', 'dear'], a: 0, e: 'bear / wear 中 ear 发 /eə/。', tag: 'ear 两读' },
-      {q: 'hear 与下列哪个词发音同类？', o: ['near', 'bear', 'pear', 'wear'], a: 0, e: 'hear 与 near 同属 /ɪə/。', tag: 'ear 两读' }
+      {q: 'near 中 ear 的发音是？', o: ['/ɪə/', '/eə/', '/ɔː/', '/eɪ/'], a: 0, e: 'ear 常见两读：near, hear 读 /ɪə/；bear, wear 读 /eə/。', tag: 'ear 两读', underline: ['ear'] },
+      {q: '选出与 bear 中 ear 发音相同的词：', o: ['wear', 'hear', 'near', 'dear'], a: 0, e: 'bear / wear 中 ear 发 /eə/。', tag: 'ear 两读', underline: ['ear'] },
+      {q: 'hear 与下列哪个词发音同类？', o: ['near', 'bear', 'pear', 'wear'], a: 0, e: 'hear 与 near 同属 /ɪə/。', tag: 'ear 两读', underline: ['ear'] }
     ],
     reading: {
       title: 'Fire Safety at Home',
@@ -197,9 +197,9 @@ var UNITS = [
       {q: 'The BDS helps us ___ the way.', o: ['find', 'finds', 'finding', 'found'], a: 0, e: 'help sb. (to) do sth. 用原形 find。', tag: 'help sb. do' }
     ],
     phonics: [
-      {q: 'more 中 ore 的发音是？', o: ['/ɔː/', '/əʊ/', '/ɒ/', '/eə/'], a: 0, e: 'ore / oor 常发 /ɔː/：more, store, door, floor。', tag: 'ore / oor → /ɔː/' },
-      {q: '选出与 door 中 oor 发音相同的词：', o: ['floor', 'near', 'bear', 'hear'], a: 0, e: 'door / floor 中 oor 都发 /ɔː/。', tag: 'ore / oor → /ɔː/' },
-      {q: 'store 与哪个词划线部分发音相同？', o: ['more', 'care', 'wear', 'here'], a: 0, e: 'store / more 中 ore 发 /ɔː/。', tag: 'ore / oor → /ɔː/' }
+      {q: 'more 中 ore 的发音是？', o: ['/ɔː/', '/əʊ/', '/ɒ/', '/eə/'], a: 0, e: 'ore / oor 常发 /ɔː/：more, store, door, floor。', tag: 'ore / oor → /ɔː/', underline: ['ore'] },
+      {q: '选出与 door 中 oor 发音相同的词：', o: ['floor', 'near', 'bear', 'hear'], a: 0, e: 'door / floor 中 oor 都发 /ɔː/。', tag: 'ore / oor → /ɔː/', underline: ['oor'] },
+      {q: 'store 与哪个词划线部分发音相同？', o: ['more', 'care', 'wear', 'here'], a: 0, e: 'store / more 中 ore 发 /ɔː/。', tag: 'ore / oor → /ɔː/', underline: ['ore'] }
     ],
     reading: {
       title: 'BDS Helps People',
@@ -314,7 +314,7 @@ var UNITS = [
       {q: 'He was a wise ___ who wrote about great ideas.', o: ['thinker', 'think', 'thinking', 'thinks'], a: 0, e: '职业名词：writer 作家、scientist 科学家、thinker 思想家、artist 艺术家。', tag: '职业名词' }
     ],
     phonics: [
-      {q: 'pick up 连读时，前一个词的尾音与后一个词的首音如何衔接？', o: ['辅音 + 元音自然连读', '两个元音分开读', '全部失去爆破', '只重读第二个词'], a: 0, e: '连读 Sound-linking：前词尾辅音 + 后词首元音自然连读，如 pick up, look at。', tag: '连读' },
+      {q: 'pick up 连读时，前一个词的尾音与后一个词的首音如何衔接？', o: ['辅音 + 元音自然连读', '两个元音分开读', '全部失去爆破', '只重读第二个词'], a: 0, e: '连读 Sound-linking：前词尾辅音 + 后词首元音自然连读，如 pick up, look at。', tag: '连读', underline: ['pick up'] },
       {q: '下列哪组最适合连读？', o: ['look at', 'big box', 'good morning', 'sit still'], a: 0, e: 'look /k/ + at /æ/ 是「辅音+元音」，自然连读。', tag: '连读' }
     ],
     reading: {
@@ -377,7 +377,7 @@ var UNITS = [
       {q: 'Firefighters wear ___ clothes to keep safe.', o: ['protective', 'protect', 'protection', 'protects'], a: 0, e: '修饰名词 clothes 用形容词 protective。', tag: '形容词修饰名词' }
     ],
     phonics: [
-      {q: 'goodbye 中 /d/ 在 /b/ 前的发音特点是？', o: ['只做口型不爆破', '完全读出爆破音', '变成 /t/', '直接省略整个单词'], a: 0, e: '失去爆破：/p,b,t,d,k,g/ 在辅音前只做口型不爆破，如 goodbye, sit down。', tag: '失去爆破' },
+      {q: 'goodbye 中 /d/ 在 /b/ 前的发音特点是？', o: ['只做口型不爆破', '完全读出爆破音', '变成 /t/', '直接省略整个单词'], a: 0, e: '失去爆破：/p,b,t,d,k,g/ 在辅音前只做口型不爆破，如 goodbye, sit down。', tag: '失去爆破', underline: ['goodbye'] },
       {q: '下列哪组体现了失去爆破？', o: ['sit down', 'look at', 'pick up', 'far away'], a: 0, e: 'sit /t/ + down /d/，/t/ 在辅音前失去爆破。', tag: '失去爆破' }
     ],
     reading: {
@@ -440,8 +440,8 @@ var UNITS = [
       {q: 'How many animals are there in the Chinese zodiac?', o: ['Ten', 'Eleven', 'Twelve', 'Thirteen'], a: 2, e: '十二生肖共 12 种动物，cycle 为 12 年。', tag: '文化常识' }
     ],
     phonics: [
-      {q: '多音节单词 wonderful 的单词重音主要落在？', o: ['第一个音节', '最后一个音节', '每个音节都重读', '没有重音'], a: 0, e: '英语多音节词有重读音节，wonderful 重音在首音节。', tag: '单词重音' },
-      {q: '句子 I LIKE apples 中通常重读的是？', o: ['实词 like / apples', '虚词 I', '所有词 equally', '只重读最后一个字母'], a: 0, e: '句子重音：名词、动词、形容词等实词重读，代词等虚词弱读。', tag: '句子重音' }
+      {q: '多音节单词 wonderful 的单词重音主要落在？', o: ['第一个音节', '最后一个音节', '每个音节都重读', '没有重音'], a: 0, e: '英语多音节词有重读音节，wonderful 重音在首音节。', tag: '单词重音', underline: ['wonderful'] },
+      {q: '句子 I LIKE apples 中通常重读的是？', o: ['实词 like / apples', '虚词 I', '所有词 equally', '只重读最后一个字母'], a: 0, e: '句子重音：名词、动词、形容词等实词重读，代词等虚词弱读。', tag: '句子重音', underline: ['LIKE', 'apples'] }
     ],
     reading: {
       title: 'Why Is the Rat First?',
@@ -501,11 +501,11 @@ var UNITS = [
       {q: 'It’s dangerous ___ in the river.', o: ['swim', 'to swim', 'swimming', 'swims'], a: 1, e: "It's + adj. + to do sth.", tag: "It's + adj. + to do" }
     ],
     phonics: [
-      {q: 'are / air / ere 通常发什么音？', o: ['/eə/', '/ɪə/', '/ɔː/', '/eɪ/'], a: 0, e: 'care, share, chair, air, where → /eə/。', tag: '全册语音' },
-      {q: 'ore / oor 通常发什么音？', o: ['/ɔː/', '/eə/', '/ɪə/', '/ʌ/'], a: 0, e: 'more, store, door, floor → /ɔː/。', tag: '全册语音' },
-      {q: 'ear 在 near 和 bear 中的发音分别是？', o: ['/ɪə/ 和 /eə/', '/eə/ 和 /ɪə/', '都是 /ɪə/', '都是 /ɔː/'], a: 0, e: 'near /ɪə/，bear /eə/，一词两读要辨析。', tag: 'ear 两读' },
-      {q: 'pick up 属于哪种语音现象？', o: ['连读', '失去爆破', '单词重音', '句子重音'], a: 0, e: '辅音 + 元音自然连读。', tag: '连读' },
-      {q: 'sit down 属于哪种语音现象？', o: ['失去爆破', '连读', '句子重音', '元音延长'], a: 0, e: '/t/ 在辅音 /d/ 前失去爆破。', tag: '失去爆破' }
+      {q: 'are / air / ere 通常发什么音？', o: ['/eə/', '/ɪə/', '/ɔː/', '/eɪ/'], a: 0, e: 'care, share, chair, air, where → /eə/。', tag: '全册语音', underline: ['are', 'air', 'ere'] },
+      {q: 'ore / oor 通常发什么音？', o: ['/ɔː/', '/eə/', '/ɪə/', '/ʌ/'], a: 0, e: 'more, store, door, floor → /ɔː/。', tag: '全册语音', underline: ['ore', 'oor'] },
+      {q: 'ear 在 near 和 bear 中的发音分别是？', o: ['/ɪə/ 和 /eə/', '/eə/ 和 /ɪə/', '都是 /ɪə/', '都是 /ɔː/'], a: 0, e: 'near /ɪə/，bear /eə/，一词两读要辨析。', tag: 'ear 两读', underline: ['ear', 'near', 'bear'] },
+      {q: 'pick up 属于哪种语音现象？', o: ['连读', '失去爆破', '单词重音', '句子重音'], a: 0, e: '辅音 + 元音自然连读。', tag: '连读', underline: ['pick up'] },
+      {q: 'sit down 属于哪种语音现象？', o: ['失去爆破', '连读', '句子重音', '元音延长'], a: 0, e: '/t/ 在辅音 /d/ 前失去爆破。', tag: '失去爆破', underline: ['sit down'] }
     ],
     reading: {
       title: 'Our Wonderful Grade Six',
@@ -545,7 +545,7 @@ UNITS.forEach(function (u) {
     GRAMMAR_ALL.push({ q: g.q, o: g.o, a: g.a, e: g.e, tag: g.tag, unit: u.id });
   });
   u.phonics.forEach(function (p) {
-    PHONICS_ALL.push({ q: p.q, o: p.o, a: p.a, e: p.e, tag: p.tag, unit: u.id });
+    PHONICS_ALL.push({ q: p.q, o: p.o, a: p.a, e: p.e, tag: p.tag, unit: u.id, underline: p.underline || null });
   });
 });
 

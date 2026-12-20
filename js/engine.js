@@ -140,6 +140,76 @@ var UI = {
     return splitLines(str, size, maxWidth).length * (lineHeight || size * 1.45);
   },
 
+  // 带下划线的换行文本：marks 可为字符串或字符串数组，命中处画下划线
+  wrapUnderlined: function (str, marks, x, y, size, color, lineHeight, maxWidth, align) {
+    var text = String(str == null ? '' : str);
+    var markList = (Array.isArray(marks) ? marks : (marks ? [marks] : []))
+      .filter(function (m) { return !!m; }).map(String);
+    var flagged = [];
+    for (var i = 0; i < text.length; i++) flagged.push(false);
+    var lower = text.toLowerCase();
+    markList.forEach(function (mark) {
+      var m = mark.toLowerCase();
+      if (!m) return;
+      var from = 0, pos;
+      while ((pos = lower.indexOf(m, from)) >= 0) {
+        for (var j = pos; j < pos + m.length; j++) flagged[j] = true;
+        from = pos + m.length;
+      }
+    });
+
+    var lines = [];
+    var offset = 0;
+    String(text).split('\n').forEach(function (p) {
+      var pFlags = flagged.slice(offset, offset + p.length);
+      offset += p.length + 1;
+      if (!p) { lines.push([{ ch: '', mark: false }]); return; }
+      var line = [], lw = 0, idx = 0;
+      p.split(/(\s+)/).forEach(function (tk) {
+        if (!tk) return;
+        var tw = textWidth(tk, size);
+        if (lw + tw > maxWidth && line.length && tk.trim()) {
+          lines.push(line); line = []; lw = 0;
+        }
+        for (var k = 0; k < tk.length; k++) {
+          line.push({ ch: tk[k], mark: !!pFlags[idx + k] });
+        }
+        idx += tk.length;
+        lw += tw;
+      });
+      if (line.length) lines.push(line);
+    });
+
+    var lh = lineHeight || size * 1.45;
+    lines.forEach(function (line, li) {
+      var lineText = line.map(function (o) { return o.ch; }).join('');
+      var sx = x;
+      if (align === 'center') sx = x - textWidth(lineText, size) / 2;
+      else if (align === 'right') sx = x - textWidth(lineText, size);
+      UI.text(lineText, sx, y + li * lh, size, color, 'left');
+      var runStart = -1, runX = 0;
+      var lineY = y + li * lh + size * 0.58;
+      for (var j = 0; j <= line.length; j++) {
+        if (j < line.length && line[j].mark) {
+          if (runStart < 0) {
+            runStart = j;
+            runX = sx + textWidth(line.slice(0, j).map(function (o) { return o.ch; }).join(''), size);
+          }
+        } else if (runStart >= 0) {
+          var endX = sx + textWidth(line.slice(0, j).map(function (o) { return o.ch; }).join(''), size);
+          ctx.strokeStyle = color || C.dark;
+          ctx.lineWidth = Math.max(1.5, size * 0.12);
+          ctx.beginPath();
+          ctx.moveTo(runX, lineY);
+          ctx.lineTo(endX, lineY);
+          ctx.stroke();
+          runStart = -1;
+        }
+      }
+    });
+    return lines.length * lh;
+  },
+
   fit: function (str, size, maxWidth) {
     var s = String(str || '');
     if (textWidth(s, size) <= maxWidth) return s;
